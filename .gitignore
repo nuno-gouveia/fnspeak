@@ -1,0 +1,9 @@
+# Your dictations and logs stay on your Mac
+history/
+logs/
+
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.DS_Store
