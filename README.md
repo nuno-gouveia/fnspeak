@@ -2,9 +2,12 @@
 
 Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, speak, let go, and the text is pasted where your cursor is. No account, no usage limits, and no audio leaves your machine.
 
-<!-- Screenshot of the island: add docs/island.png and uncomment
-![The status island at the bottom of the screen](docs/island.png)
--->
+<p align="center">
+  <img src="docs/island-listening.png" alt="Island while listening: red dot and live mic level" height="64">
+  <img src="docs/island-transcribing.png" alt="Island while transcribing" height="64">
+  <img src="docs/island-pasted.png" alt="Island after the text is pasted" height="64">
+</p>
+<p align="center"><em>The status island at the bottom of the screen: listening, transcribing, pasted.</em></p>
 
 - **Fast:** NVIDIA Parakeet TDT v3 through [parakeet-mlx](https://github.com/senstella/parakeet-mlx). About 0.25s for a short clip on an M4, and about 2s for a minute of audio. It detects the language itself (25 European languages, including English and Portuguese).
 - **Nothing gets lost:** every transcription is saved to `history/dictation_history_YYYY-MM-DD.md` **before** it's pasted, so if a paste doesn't land, the text is still saved. When cleanup changed the text, the raw version is saved under it.
@@ -14,12 +17,12 @@ Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, sp
 ## Requirements
 
 - A Mac with Apple Silicon (M1 or later). MLX doesn't run on Intel Macs.
-- macOS with Python 3.12 or later, through [uv](https://docs.astral.sh/uv/).
+- [uv](https://docs.astral.sh/uv/) (setup step 1 installs it). It provides Python 3.12 or later, so you don't need Python installed already.
 - About 2 GB of disk for the speech model, plus about 2 GB more if you use smart cleanup. Models download the first time they're used.
 
 ## Setup (about 5 minutes)
 
-1. **Install uv** if you don't have it:
+1. **Install [uv](https://docs.astral.sh/uv/)** if you don't have it. fnspeak uses it to install the right Python version and all the dependencies, so you don't need to set up Python yourself:
    ```bash
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
