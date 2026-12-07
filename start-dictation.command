@@ -3,7 +3,8 @@
 # Runs through Terminal so macOS permissions (Microphone, Input Monitoring, Accessibility) attach to Terminal.
 cd "$(dirname "$0")"
 mkdir -p logs
-if pgrep -f "dictation.app" >/dev/null; then
+# Match only the Python process itself, not an editor or shell that mentions dictation/app.py.
+if pgrep -f '(^|/)python[0-9.]* (-u )?-m dictation\.app$' >/dev/null; then
   echo "Dictation is already running (🎙 in the menu bar)."
 else
   UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
