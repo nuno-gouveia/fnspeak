@@ -18,13 +18,19 @@ Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, sp
 
 - A Mac with Apple Silicon (M1 or later). MLX doesn't run on Intel Macs.
 - [uv](https://docs.astral.sh/uv/) (setup step 1 installs it). It provides Python 3.12 or later, so you don't need Python installed already.
+- Apple's command line tools, to compile the app (setup step 1 checks for them). You already have them if you use Xcode or Homebrew.
 - About 2 GB of disk for the speech model, plus about 2 GB more if you use smart cleanup. Models download the first time they're used.
 
 ## Setup (about 5 minutes)
 
-1. **Install [uv](https://docs.astral.sh/uv/)** if you don't have it. fnspeak uses it to install the right Python version and all the dependencies, so you don't need to set up Python yourself:
+You need Terminal only for these setup steps. After that, fnspeak is a normal Mac app: you open it from Spotlight and it lives in the menu bar.
+
+1. **Install the tools** if you don't have them. [uv](https://docs.astral.sh/uv/) installs the right Python version and all the dependencies, so you don't need to set up Python yourself. The command line tools compile the app; if macOS says they're already installed, move on.
    ```bash
    curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+   ```bash
+   xcode-select --install
    ```
 2. **Clone the repo:**
    ```bash
@@ -33,25 +39,44 @@ Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, sp
    ```
 3. **Stop Fn from opening the emoji picker:** System Settings > Keyboard > "Press 🌐 key to" > **Do Nothing**.
 4. **Quit any other app that listens to Fn** (for example another dictation app), so the two don't compete for the key.
-5. **Start it once from Terminal** so macOS asks for permissions:
+5. **Build the app.** This installs the dependencies and puts `fnspeak.app` in `~/Applications`, then starts it:
    ```bash
-   uv run python -m dictation.app
+   ./scripts/build-app.sh
    ```
-6. In System Settings > Privacy & Security, allow **Terminal** in:
-   - **Microphone** (macOS asks the first time you hold Fn)
-   - **Input Monitoring** (to see the Fn key)
+6. **Allow fnspeak** when macOS asks, or in System Settings > Privacy & Security:
+   - **Input Monitoring** (to see the Fn key). fnspeak waits for this one and starts by itself once you allow it.
    - **Accessibility** (to send Cmd+V)
+   - **Microphone**
+   - **Files in your Documents folder** (or Desktop or Downloads), if the repo is in one of them. The app runs the code from the repo.
 
-   Then press Ctrl+C in Terminal and run the command again. macOS only applies new permissions after the app restarts.
+   If fnspeak is already in a list but Fn does nothing, select it, remove it with **−**, and add it again with **+** from `~/Applications`.
 7. Wait for 💤 to turn into 🎙 in the menu bar (a few seconds, longer on the first run while the model downloads), then hold Fn and talk.
+8. **Start it at login** (optional): System Settings > General > Login Items > **+** > pick `fnspeak` in `~/Applications`.
+
+## Upgrading from the Terminal version
+
+Earlier versions ran from Terminal, so the permissions belonged to Terminal. To move to the app:
+
+1. Remove `start-dictation.command` from System Settings > General > Login Items, if you added it there.
+2. Run `git pull`, then follow setup steps 5 to 8. The build stops the copy that runs from Terminal, so the two don't compete for Fn.
+3. Remove Terminal from Input Monitoring, Accessibility and Microphone, unless something else you use needs it there.
 
 ## Daily use
 
-- Double-click `start-dictation.command`. It starts the app in the background and closes its Terminal window. The log goes to `logs/dictation.log`.
-- To start it at login: System Settings > General > Login Items > **+** > pick `start-dictation.command`.
+- Open **fnspeak** from Spotlight, Launchpad or `~/Applications`. The log goes to `logs/dictation.log`.
+- **If it jams, open fnspeak again.** Opening it while it's running restarts the dictation, even when the menu bar icon doesn't respond. **Restart** in the menu does the same when the menu works.
 - Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ paste failed (the text is in history).
-- Menu: **Cleanup: off / light / smart**, **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Quit**.
+- Menu: **Cleanup: off / light / smart**, **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Restart**, **Quit**.
 - Taps shorter than 0.3s are ignored. Fn plus another key (Fn+F1, Fn+arrow) cancels the recording, so your normal shortcuts keep working.
+
+## Updating
+
+```bash
+git pull
+./scripts/build-app.sh
+```
+
+The script updates the dependencies and restarts fnspeak. It only rebuilds the app when the launcher or the icon changed, or after an update to the command line tools, so most updates keep your permissions. When it does rebuild, macOS asks for them again (see setup step 6).
 
 ## Cleanup modes
 
@@ -65,7 +90,7 @@ On a Mac that has been idle for a while, macOS pages models out of memory and sl
 
 ## Settings
 
-Edit `dictation/config.py`, then restart the app.
+Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Restart** in the menu).
 
 - `WORD_FIXES`: words it keeps getting wrong, for example `"git hub": "GitHub"`. Put your own product names and jargon here.
 - `ENGINE = "whisper"`: slower (2 to 4s) but accepts `VOCABULARY_PROMPT`, a list of words to spell correctly. Install it first with `uv sync --extra whisper`.
@@ -74,9 +99,16 @@ Edit `dictation/config.py`, then restart the app.
 
 ## Troubleshooting
 
-- **Nothing happens when you press Fn:** Terminal doesn't have Input Monitoring permission, or another app is using Fn. Check `logs/dictation.log`.
-- **Text appears in history but not at the cursor:** Terminal doesn't have Accessibility permission, or the app in front had no text field. Use **Copy last transcription**.
+- **No 🎙 in the menu bar:** fnspeak is waiting for Input Monitoring, or something failed at startup. Check `logs/dictation.log`. Lines that start with `[fnspeak.app]` come from the app itself.
+- **Nothing happens when you press Fn:** fnspeak doesn't have Input Monitoring permission, or another app is using Fn. Check `logs/dictation.log`, then open fnspeak again to restart it.
+- **Text appears in history but not at the cursor:** fnspeak doesn't have Accessibility permission, or the app in front had no text field. Use **Copy last transcription**.
 - **The emoji picker opens:** see step 3 of the setup.
+- **macOS asks for the permissions again after an update:** the app was rebuilt, and macOS ties permissions to the exact build. See setup step 6.
+- **Running without the app** (for development): `uv run python -m dictation.app` in Terminal, or double-click `start-dictation.command` to run it in the background. The permissions then belong to Terminal, not fnspeak. Quit fnspeak first, so the two don't compete for Fn.
+
+## Uninstall
+
+Quit fnspeak from its menu, delete `~/Applications/fnspeak.app`, and remove fnspeak from Login Items and from the lists in System Settings > Privacy & Security. Your history stays in the repo's `history/` folder until you delete the repo.
 
 ## Privacy
 
