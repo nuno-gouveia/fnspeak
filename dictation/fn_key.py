@@ -1,6 +1,6 @@
 """Watch the Fn (globe) key with a listen-only Quartz event tap.
 
-Needs Input Monitoring permission for the app that runs Python (e.g. Terminal).
+Needs Input Monitoring permission for the app that runs Python (fnspeak.app, or Terminal when run from it).
 """
 
 from collections.abc import Callable
@@ -32,8 +32,8 @@ class FnKeyWatcher:
         )
         if self._tap is None:
             raise PermissionError(
-                "Could not watch the keyboard. Grant Input Monitoring (and Accessibility) to the app running this, "
-                "in System Settings > Privacy & Security, then restart it."
+                "Could not watch the keyboard. Grant Input Monitoring (and Accessibility) to fnspeak, or to Terminal "
+                "if you run it from there, in System Settings > Privacy & Security, then restart it."
             )
         source = Quartz.CFMachPortCreateRunLoopSource(None, self._tap, 0)
         Quartz.CFRunLoopAddSource(Quartz.CFRunLoopGetMain(), source, Quartz.kCFRunLoopCommonModes)

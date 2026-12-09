@@ -1,4 +1,5 @@
 #!/bin/zsh
+# Runs fnspeak without the app, for development. Normally you open fnspeak.app instead (see the README).
 # Double-click to start dictation in the background (menu bar 🎙). Quit it from the menu bar icon.
 # Runs through Terminal so macOS permissions (Microphone, Input Monitoring, Accessibility) attach to Terminal.
 cd "$(dirname "$0")"

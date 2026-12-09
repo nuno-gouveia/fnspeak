@@ -4,8 +4,10 @@ Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ last p
 The floating island at the bottom of the screen shows the same states while you work.
 """
 
+import os
 import queue
 import subprocess
+import sys
 import threading
 import time
 
@@ -20,6 +22,9 @@ from .overlay import Island
 from .recorder import Recorder
 
 ICON_READY, ICON_REC, ICON_BUSY, ICON_LOADING = "🎙", "🔴", "⏳", "💤"
+
+# fnspeak.app runs this process and restarts it when it exits with this code (see macos/Launcher.swift).
+RESTART_EXIT_CODE = 75
 
 
 def _sound(name: str) -> None:
@@ -46,6 +51,7 @@ class DictationApp(rumps.App):
             rumps.MenuItem("Copy last raw transcription", callback=self.copy_last_raw),
             rumps.MenuItem("Open today's history", callback=self.open_history),
             None,
+            rumps.MenuItem("Restart", callback=self.restart),
             rumps.MenuItem("Quit", callback=lambda _: rumps.quit_application()),
         ]
         for name, item in self._mode_items.items():
@@ -215,6 +221,14 @@ class DictationApp(rumps.App):
         target.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["open", str(target if target.exists() else target.parent)], check=False)
 
+    def restart(self, _sender) -> None:
+        """Start a fresh process. If this one is too stuck to open the menu, open fnspeak again instead."""
+        print("Restarting from the menu...")
+        sys.stdout.flush()
+        if os.environ.get("FNSPEAK_APP"):
+            os._exit(RESTART_EXIT_CODE)  # fnspeak.app starts a new one, which keeps the app's permissions
+        os.execv(sys.executable, [sys.executable, "-u", "-m", "dictation.app"])
+
 
 def main() -> None:
     from ApplicationServices import AXIsProcessTrusted
@@ -222,7 +236,7 @@ def main() -> None:
     if not AXIsProcessTrusted():
         print(
             "WARNING: no Accessibility permission, so auto-paste will not work (text still goes to history).\n"
-            "Grant it in System Settings > Privacy & Security > Accessibility, then restart."
+            "Grant it to fnspeak in System Settings > Privacy & Security > Accessibility."
         )
     DictationApp().run()
 
