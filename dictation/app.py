@@ -209,6 +209,10 @@ class DictationApp(rumps.App):
         self.title = ICON_READY
 
     def set_mode(self, mode: str) -> None:
+        if mode == "smart" and not cleanup.available():
+            print(cleanup.INSTALL_HINT)
+            self._island.error("Smart cleanup not installed")
+            return
         config.CLEANUP_MODE = mode
         for name, item in self._mode_items.items():
             item.state = name == mode
@@ -238,6 +242,9 @@ def main() -> None:
             "WARNING: no Accessibility permission, so auto-paste will not work (text still goes to history).\n"
             "Grant it to fnspeak in System Settings > Privacy & Security > Accessibility."
         )
+    if config.CLEANUP_MODE == "smart" and not cleanup.available():
+        print(f"{cleanup.INSTALL_HINT} Using light cleanup.")
+        config.CLEANUP_MODE = "light"
     DictationApp().run()
 
 

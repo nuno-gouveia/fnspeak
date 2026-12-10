@@ -1,6 +1,12 @@
 #!/bin/zsh
 # Builds fnspeak.app into ~/Applications and starts it.
 #
+#   ./scripts/build-app.sh            install or update
+#   ./scripts/build-app.sh --smart    also install smart cleanup mode (a local LLM, 11 more packages)
+#   ./scripts/build-app.sh --whisper  also install the Whisper speech engine
+#
+# Optional parts that are already installed are kept on later runs, so the flags are only needed once.
+#
 # The app is a small launcher that runs this repo's Python code, so macOS permissions (Microphone, Input Monitoring,
 # Accessibility) belong to "fnspeak" instead of Terminal. Run this once, and again after a git pull.
 #
@@ -15,8 +21,23 @@ APP="$APP_DIR/fnspeak.app"
 BUNDLE_ID="io.github.nuno-gouveia.fnspeak"
 UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
 
-echo "Installing Python dependencies..."
-(cd "$REPO" && "$UV" sync --quiet)
+# `uv sync` removes anything it wasn't asked for, so ask again for the optional parts already installed.
+has_package() { local found=("$REPO"/.venv/lib/python*/site-packages/$1(N)); (( ${#found} )); }
+typeset -aU EXTRAS=()
+for arg in "$@"; do
+  case "$arg" in
+    --smart) EXTRAS+=(smart) ;;
+    --whisper) EXTRAS+=(whisper) ;;
+    *) echo "Unknown option $arg. Use --smart and/or --whisper." >&2; exit 2 ;;
+  esac
+done
+has_package mlx_lm && EXTRAS+=(smart)
+has_package mlx_whisper && EXTRAS+=(whisper)
+SYNC_ARGS=()
+for extra in $EXTRAS; do SYNC_ARGS+=(--extra "$extra"); done
+
+echo "Installing Python dependencies${EXTRAS:+ (with ${(j:, :)EXTRAS})}..."
+(cd "$REPO" && "$UV" sync --quiet $SYNC_ARGS)
 
 if [[ ! -f "$REPO/macos/AppIcon.icns" ]]; then
   ICONS="$(mktemp -d)"

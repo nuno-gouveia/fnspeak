@@ -11,10 +11,11 @@ dependencies = [
     "rumps>=0.4",
     "pyobjc-framework-ApplicationServices>=10.0",
     "parakeet-mlx>=0.8.0",
-    "mlx-lm>=0.28",
 ]
 
 [project.optional-dependencies]
+# Smart cleanup mode (a local LLM). Adds 11 packages, so it's only installed on request.
+smart = ["mlx-lm>=0.28"]
 whisper = ["mlx-whisper>=0.4"]
 
 [project.scripts]

@@ -12,7 +12,7 @@ Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, sp
 - **Fast:** NVIDIA Parakeet TDT v3 through [parakeet-mlx](https://github.com/senstella/parakeet-mlx). About 0.25s for a short clip on an M4, and about 2s for a minute of audio. It detects the language itself (25 European languages, including English and Portuguese).
 - **Nothing gets lost:** every transcription is saved to `history/dictation_history_YYYY-MM-DD.md` **before** it's pasted, so if a paste doesn't land, the text is still saved. When cleanup changed the text, the raw version is saved under it.
 - **Shows its state:** a floating island at the bottom of the screen shows what it's doing: listening (red dot and mic level), transcribing, cleaning up, pasted, or an error.
-- **Cleanup modes:** off, light (rules only, instant) or smart (a small local LLM).
+- **Cleanup modes:** off, light (rules only, instant) or smart (a small local LLM, an optional install).
 
 ## Requirements
 
@@ -81,8 +81,12 @@ The script updates the dependencies and restarts fnspeak. It only rebuilds the a
 ## Cleanup modes
 
 - **Light (default):** instant, rules only. Removes um, uh and hmm, plus repeated words ("the the", "I I want", "with the with the"). It never adds or rewords anything.
-- **Smart:** a small local LLM (Qwen2.5 3B Instruct through MLX) that also removes false starts and fixes punctuation. It adds 2 to 5s per clip and downloads about 2 GB the first time you pick it. If it drops any meaningful word, the light result is pasted instead. Treat it as experimental. **See the license note below before using it commercially.**
+- **Smart:** a small local LLM (Qwen2.5 3B Instruct through MLX) that also removes false starts and fixes punctuation. It's an optional install, because it needs 11 more Python packages. Install it once with `./scripts/build-app.sh --smart`, and later updates keep it. It adds 2 to 5s per clip and downloads about 2 GB the first time you pick it. If it drops any meaningful word, the light result is pasted instead. Treat it as experimental. **See the license note below before using it commercially.**
 - **Off:** pastes exactly what was heard.
+
+## Dependencies
+
+fnspeak installs 40 Python packages on a Mac by default, and 51 with smart mode. All of them come from PyPI, and `uv.lock` pins every version with a SHA-256 hash, which uv checks on install. To remove smart mode, run `uv sync` in the fnspeak folder (it removes optional parts you don't name), then `./scripts/build-app.sh`.
 
 ## Speed
 
@@ -93,8 +97,8 @@ On a Mac that has been idle for a while, macOS pages models out of memory and sl
 Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Restart** in the menu).
 
 - `WORD_FIXES`: words it keeps getting wrong, for example `"git hub": "GitHub"`. Put your own product names and jargon here.
-- `ENGINE = "whisper"`: slower (2 to 4s) but accepts `VOCABULARY_PROMPT`, a list of words to spell correctly. Install it first with `uv sync --extra whisper`.
-- `CLEANUP_MODE` (`"off"`, `"light"`, `"smart"`): the mode at startup. `CLEANUP_MODEL` picks the smart mode LLM.
+- `ENGINE = "whisper"`: slower (2 to 4s) but accepts `VOCABULARY_PROMPT`, a list of words to spell correctly. Install it first with `./scripts/build-app.sh --whisper`. Later updates keep it.
+- `CLEANUP_MODE` (`"off"`, `"light"`, `"smart"`): the mode at startup. `CLEANUP_MODEL` picks the smart mode LLM. If you set `"smart"` without installing it, fnspeak starts in light mode and says so in the log.
 - `SOUNDS`, `RESTORE_CLIPBOARD`, `MIN_HOLD_SECONDS`, `SILENCE_RMS`.
 
 ## Troubleshooting
