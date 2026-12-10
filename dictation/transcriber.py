@@ -77,7 +77,7 @@ def keep_in_memory() -> None:
 
 
 def nudge() -> None:
-    """Tiny run to pull the model back into memory. Called when Fn goes down, so it overlaps with speaking."""
+    """Tiny run to pull the model back into memory. Called when the dictation key goes down, so it overlaps with speaking."""
     _run(np.zeros(config.SAMPLE_RATE // 2, dtype=np.float32))
 
 

@@ -1,4 +1,4 @@
-"""Microphone capture while Fn is held."""
+"""Microphone capture while the dictation key is held."""
 
 import threading
 

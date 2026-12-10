@@ -26,7 +26,12 @@ WORD_FIXES: dict[str, str] = {
 # Where every transcription is saved, one Markdown file per day.
 HISTORY_DIR = Path(__file__).resolve().parent.parent / "history"
 
-# Ignore Fn taps shorter than this (seconds), so a quick press does nothing.
+# The key you hold to dictate, at startup. Pick it from the menu (Settings > Dictation key) and the choice is saved
+# to settings.json, which overrides this. One of: "fn", "right_option", "right_command", "right_control",
+# "right_shift".
+HOTKEY = "fn"
+
+# Ignore dictation key taps shorter than this (seconds), so a quick press does nothing.
 MIN_HOLD_SECONDS = 0.3
 
 # Clips quieter than this RMS level are treated as silence.
@@ -40,7 +45,7 @@ SOUNDS = True
 
 SAMPLE_RATE = 16_000
 
-# ---- Cleanup pass (runs after transcription; switch it from the menu bar too) ----
+# ---- Cleanup pass (runs after transcription; switch it from the menu bar too, which is saved to settings.json) ----
 # "off"   = paste exactly what was heard.
 # "light" = instant, rules only: drops um/uh/hmm and stutter repeats ("the the", "with the with the").
 # "smart" = local LLM that also removes false starts and fixes punctuation. Adds 2-5s per clip and needs ~2 GB RAM.

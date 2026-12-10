@@ -1,6 +1,6 @@
 # fnspeak
 
-Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn**, speak, let go, and the text is pasted where your cursor is. No account, no usage limits, and no audio leaves your machine.
+Push-to-talk dictation for macOS that runs entirely on your Mac. Hold **Fn** (or another key you choose), speak, let go, and the text is pasted where your cursor is. No account, no usage limits, and no audio leaves your machine.
 
 <p align="center">
   <img src="docs/island-listening.png" alt="Island while listening: red dot and live mic level" height="64">
@@ -37,7 +37,7 @@ You need Terminal only for these setup steps. After that, fnspeak is a normal Ma
    git clone https://github.com/nuno-gouveia/fnspeak.git
    cd fnspeak
    ```
-3. **Stop Fn from opening the emoji picker:** System Settings > Keyboard > "Press 🌐 key to" > **Do Nothing**.
+3. **Stop Fn from opening the emoji picker:** System Settings > Keyboard > "Press 🌐 key to" > **Do Nothing**. You can skip this if you'll use another dictation key (see [Choosing the dictation key](#choosing-the-dictation-key)).
 4. **Quit any other app that listens to Fn** (for example another dictation app), so the two don't compete for the key.
 5. **Build the app.** This installs the dependencies and puts `fnspeak.app` in `~/Applications`, then starts it:
    ```bash
@@ -66,8 +66,8 @@ Earlier versions ran from Terminal, so the permissions belonged to Terminal. To 
 - Open **fnspeak** from Spotlight, Launchpad or `~/Applications`. The log goes to `logs/dictation.log`.
 - **If it jams, open fnspeak again.** Opening it while it's running restarts the dictation, even when the menu bar icon doesn't respond. **Restart** in the menu does the same when the menu works.
 - Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ paste failed (the text is in history).
-- Menu: **Cleanup: off / light / smart**, **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Restart**, **Quit**.
-- Taps shorter than 0.3s are ignored. Fn plus another key (Fn+F1, Fn+arrow) cancels the recording, so your normal shortcuts keep working.
+- Menu: **Settings** (dictation key and cleanup mode), **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Restart**, **Quit**.
+- Taps shorter than 0.3s are ignored. The dictation key plus another key (Fn+F1, Fn+arrow, Right Command+C) cancels the recording, so your normal shortcuts keep working.
 
 ## Updating
 
@@ -78,7 +78,22 @@ git pull
 
 The script updates the dependencies and restarts fnspeak. It only rebuilds the app when the launcher or the icon changed, or after an update to the command line tools, so most updates keep your permissions. When it does rebuild, macOS asks for them again (see setup step 6).
 
+## Choosing the dictation key
+
+Fn is the default. To use another key, open the menu and go to **Settings > Dictation key**:
+
+- **Fn / 🌐**
+- **Right Option**
+- **Right Command**
+- **Right Control** (external keyboards; MacBooks don't have one)
+- **Right Shift**
+
+The new key works right away and is remembered after a restart. Only the right-hand key counts, so the left one keeps working as normal. fnspeak can't block the key from reaching other apps, which is why only keys that do nothing when held on their own are offered.
+
 ## Cleanup modes
+
+Pick the mode from the menu, under **Settings > Cleanup**. Your choice is remembered after a restart.
+
 
 - **Light (default):** instant, rules only. Removes um, uh and hmm, plus repeated words ("the the", "I I want", "with the with the"). It never adds or rewords anything.
 - **Smart:** a small local LLM (Qwen2.5 3B Instruct through MLX) that also removes false starts and fixes punctuation. It adds 2 to 5s per clip and downloads about 2 GB the first time you pick it. If it drops any meaningful word, the light result is pasted instead. Treat it as experimental. **See the license note below before using it commercially.**
@@ -86,7 +101,7 @@ The script updates the dependencies and restarts fnspeak. It only rebuilds the a
 
 ## Speed
 
-On a Mac that has been idle for a while, macOS pages models out of memory and slows down background apps, which can make the first dictation take 10 to 20 seconds. Three things prevent that: the model weights stay in memory, App Nap is turned off for the app, and pressing Fn starts warming the model while you're still speaking.
+On a Mac that has been idle for a while, macOS pages models out of memory and slows down background apps, which can make the first dictation take 10 to 20 seconds. Three things prevent that: the model weights stay in memory, App Nap is turned off for the app, and pressing the dictation key starts warming the model while you're still speaking.
 
 ## Settings
 
@@ -94,17 +109,18 @@ Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Resta
 
 - `WORD_FIXES`: words it keeps getting wrong, for example `"git hub": "GitHub"`. Put your own product names and jargon here.
 - `ENGINE = "whisper"`: slower (2 to 4s) but accepts `VOCABULARY_PROMPT`, a list of words to spell correctly. Install it first with `uv sync --extra whisper`.
-- `CLEANUP_MODE` (`"off"`, `"light"`, `"smart"`): the mode at startup. `CLEANUP_MODEL` picks the smart mode LLM.
+- `HOTKEY` and `CLEANUP_MODE`: the dictation key and cleanup mode to start with. Once you pick them from the menu, your choices are saved to `settings.json` and override these. Delete `settings.json` to go back to the values in `config.py`. `CLEANUP_MODEL` picks the smart mode LLM.
 - `SOUNDS`, `RESTORE_CLIPBOARD`, `MIN_HOLD_SECONDS`, `SILENCE_RMS`.
 
 ## Troubleshooting
 
 - **No 🎙 in the menu bar:** fnspeak is waiting for Input Monitoring, or something failed at startup. Check `logs/dictation.log`. Lines that start with `[fnspeak.app]` come from the app itself.
-- **Nothing happens when you press Fn:** fnspeak doesn't have Input Monitoring permission, or another app is using Fn. Check `logs/dictation.log`, then open fnspeak again to restart it.
+- **Nothing happens when you press the dictation key:** fnspeak doesn't have Input Monitoring permission, or another app is using the same key. Check `logs/dictation.log`, then open fnspeak again to restart it.
 - **Text appears in history but not at the cursor:** fnspeak doesn't have Accessibility permission, or the app in front had no text field. Use **Copy last transcription**.
 - **The emoji picker opens:** see step 3 of the setup.
 - **macOS asks for the permissions again after an update:** the app was rebuilt, and macOS ties permissions to the exact build. See setup step 6.
 - **Running without the app** (for development): `uv run python -m dictation.app` in Terminal, or double-click `start-dictation.command` to run it in the background. The permissions then belong to Terminal, not fnspeak. Quit fnspeak first, so the two don't compete for Fn.
+- **Running the tests** (for development): `uv run pytest`.
 
 ## Uninstall
 
@@ -112,7 +128,7 @@ Quit fnspeak from its menu, delete `~/Applications/fnspeak.app`, and remove fnsp
 
 ## Privacy
 
-Audio is recorded and transcribed only while you hold Fn, and all of it happens locally. The only network access is the one-time model download from Hugging Face. Your history and logs stay in `history/` and `logs/`, which are git-ignored.
+Audio is recorded and transcribed only while you hold the dictation key, and all of it happens locally. The only network access is the one-time model download from Hugging Face. Your history and logs stay in `history/` and `logs/`, which are git-ignored.
 
 ## Models and their licenses
 
