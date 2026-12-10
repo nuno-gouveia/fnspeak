@@ -1,6 +1,8 @@
 # Your dictations and logs stay on your Mac
 history/
 logs/
+# Your menu choices (dictation key, cleanup mode)
+settings.json
 
 .venv/
 __pycache__/

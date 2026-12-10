@@ -18,6 +18,9 @@ dependencies = [
 smart = ["mlx-lm>=0.28"]
 whisper = ["mlx-whisper>=0.4"]
 
+[dependency-groups]
+dev = ["pytest>=8"]
+
 [project.scripts]
 dictation = "dictation.app:main"
 
@@ -32,3 +35,6 @@ target-version = ["py312"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
