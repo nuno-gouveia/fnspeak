@@ -1,4 +1,4 @@
-"""Menu bar app: hold Fn to dictate, release to paste at the cursor.
+"""Menu bar app: hold the dictation key (Fn by default) to dictate, release to paste at the cursor.
 
 Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ last paste may have failed (text is in history).
 The floating island at the bottom of the screen shows the same states while you work.
@@ -16,8 +16,8 @@ import rumps
 from Foundation import NSActivityLatencyCritical, NSActivityUserInitiatedAllowingIdleSystemSleep, NSProcessInfo
 from PyObjCTools import AppHelper
 
-from . import cleanup, config, history, paster, transcriber
-from .fn_key import FnKeyWatcher
+from . import cleanup, config, history, paster, settings, transcriber
+from .hotkey import DEFAULT_KEY, KEYS, HotkeyWatcher
 from .overlay import Island
 from .recorder import Recorder
 
@@ -38,14 +38,22 @@ class DictationApp(rumps.App):
     def __init__(self) -> None:
         super().__init__("Dictation", title=ICON_LOADING, quit_button=None)
         self._mode_items = {
-            "off": rumps.MenuItem("Cleanup: off (exact words)", callback=lambda _: self.set_mode("off")),
-            "light": rumps.MenuItem(
-                "Cleanup: light (drop um, repeats; instant)", callback=lambda _: self.set_mode("light")
-            ),
-            "smart": rumps.MenuItem("Cleanup: smart (local LLM, +2-5s)", callback=lambda _: self.set_mode("smart")),
+            "off": rumps.MenuItem("Off (exact words)", callback=lambda _: self.set_mode("off")),
+            "light": rumps.MenuItem("Light (drop um, repeats; instant)", callback=lambda _: self.set_mode("light")),
+            "smart": rumps.MenuItem("Smart (local LLM, +2-5s)", callback=lambda _: self.set_mode("smart")),
+        }
+        self._key_items = {
+            key_id: rumps.MenuItem(key.label, callback=lambda _, k=key_id: self.set_hotkey(k))
+            for key_id, key in KEYS.items()
         }
         self.menu = [
-            *self._mode_items.values(),
+            (
+                "Settings",
+                [
+                    ("Dictation key", list(self._key_items.values())),
+                    ("Cleanup", list(self._mode_items.values())),
+                ],
+            ),
             None,
             rumps.MenuItem("Copy last transcription", callback=self.copy_last),
             rumps.MenuItem("Copy last raw transcription", callback=self.copy_last_raw),
@@ -56,6 +64,8 @@ class DictationApp(rumps.App):
         ]
         for name, item in self._mode_items.items():
             item.state = name == config.CLEANUP_MODE
+        for key_id, item in self._key_items.items():
+            item.state = key_id == config.HOTKEY
         self._recorder = Recorder()
         self._jobs: queue.Queue = queue.Queue()
         self._recording = False
@@ -64,16 +74,16 @@ class DictationApp(rumps.App):
         self._last_text = ""
         self._last_raw = ""
         self._island = Island(level_source=lambda: self._recorder.level)
-        # Stop App Nap from throttling this background process while it waits for Fn.
+        # Stop App Nap from throttling this background process while it waits for the dictation key.
         self._activity = NSProcessInfo.processInfo().beginActivityWithOptions_reason_(
             NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical, "Push-to-talk dictation"
         )
 
-        self._watcher = FnKeyWatcher(self._on_press, self._on_release, self._on_combo)
+        self._watcher = HotkeyWatcher(self._on_press, self._on_release, self._on_combo, config.HOTKEY)
         self._watcher.start()
         threading.Thread(target=self._worker, daemon=True).start()
 
-    # ---- Fn key events (main thread) ----
+    # ---- Dictation key events (main thread) ----
     def _on_press(self) -> None:
         if not self._ready or self._recording:
             return
@@ -107,6 +117,9 @@ class DictationApp(rumps.App):
         self._jobs.put(("clip", audio, paster.frontmost_app_name()))
 
     def _on_combo(self) -> None:
+        self._cancel_recording()
+
+    def _cancel_recording(self) -> None:
         if self._recording:
             self._recording = False
             self._recorder.stop()
@@ -129,7 +142,7 @@ class DictationApp(rumps.App):
             self._load_smart()
         self._ready = True
         self._ui(setattr, self, "title", ICON_READY)
-        print("Ready. Hold Fn to dictate.")
+        print(f"Ready. Hold {KEYS[config.HOTKEY].label} to dictate.")
 
         while True:
             job = self._jobs.get()
@@ -212,8 +225,19 @@ class DictationApp(rumps.App):
         config.CLEANUP_MODE = mode
         for name, item in self._mode_items.items():
             item.state = name == mode
+        settings.save()
         if mode == "smart" and self._ready:
             self._jobs.put(("load_smart",))
+
+    def set_hotkey(self, key_id: str) -> None:
+        """Switch the dictation key now, and remember it."""
+        self._cancel_recording()  # the old key's release would never arrive
+        self._watcher.set_key(key_id)
+        config.HOTKEY = key_id
+        for name, item in self._key_items.items():
+            item.state = name == key_id
+        settings.save()
+        print(f"Dictation key: {KEYS[key_id].label}")
 
     def open_history(self, _sender) -> None:
         path = history.history_file()
@@ -238,6 +262,10 @@ def main() -> None:
             "WARNING: no Accessibility permission, so auto-paste will not work (text still goes to history).\n"
             "Grant it to fnspeak in System Settings > Privacy & Security > Accessibility."
         )
+    settings.load()
+    if config.HOTKEY not in KEYS:
+        print(f"Unknown HOTKEY {config.HOTKEY!r} in config.py, using {DEFAULT_KEY}. Choose one of: {', '.join(KEYS)}")
+        config.HOTKEY = DEFAULT_KEY
     DictationApp().run()
 
 
