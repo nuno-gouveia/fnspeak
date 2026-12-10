@@ -8,9 +8,12 @@ return the same text tidied up, never to answer it. If the output looks like any
 copy (much shorter, much longer, or empty), the raw transcription is used instead.
 """
 
+import importlib.util
 import re
 
 from . import config
+
+INSTALL_HINT = "Smart cleanup isn't installed. Run ./scripts/build-app.sh --smart in the fnspeak folder."
 
 _model = None
 _tokenizer = None
@@ -35,6 +38,11 @@ _STOPWORD_TEXT = (
     " okay ok yeah gonna wanna like know want do does did have has had can will would should could"
 )
 _STOPWORDS = frozenset(_STOPWORD_TEXT.split())
+
+
+def available() -> bool:
+    """Whether smart mode's packages are installed. They're optional: uv sync --extra smart."""
+    return importlib.util.find_spec("mlx_lm") is not None
 
 
 def _load():

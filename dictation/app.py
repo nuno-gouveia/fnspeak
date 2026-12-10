@@ -222,6 +222,10 @@ class DictationApp(rumps.App):
         self.title = ICON_READY
 
     def set_mode(self, mode: str) -> None:
+        if mode == "smart" and not cleanup.available():
+            print(cleanup.INSTALL_HINT)
+            self._island.error("Smart cleanup not installed")
+            return
         config.CLEANUP_MODE = mode
         for name, item in self._mode_items.items():
             item.state = name == mode
@@ -266,6 +270,9 @@ def main() -> None:
     if config.HOTKEY not in KEYS:
         print(f"Unknown HOTKEY {config.HOTKEY!r} in config.py, using {DEFAULT_KEY}. Choose one of: {', '.join(KEYS)}")
         config.HOTKEY = DEFAULT_KEY
+    if config.CLEANUP_MODE == "smart" and not cleanup.available():
+        print(f"{cleanup.INSTALL_HINT} Using light cleanup.")
+        config.CLEANUP_MODE = "light"  # not saved here, so installing it later brings smart mode back
     DictationApp().run()
 
 
