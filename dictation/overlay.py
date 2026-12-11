@@ -9,6 +9,8 @@ import AppKit
 import objc
 from Foundation import NSMakeRect, NSTimer
 
+from . import logs
+
 WIDTH, HEIGHT, BOTTOM_MARGIN = 190, 36, 72
 N_BARS = 12
 
@@ -153,6 +155,13 @@ class Island:
         self._panel.setFrameOrigin_((x, visible.origin.y + BOTTOM_MARGIN))
 
     def _on_tick(self, _timer) -> None:
+        try:
+            self._tick()
+        except Exception as exc:  # noqa: BLE001 - runs 20 times a second: log once and stop, don't crash
+            logs.log_exception("island animation", exc)
+            self._stop_timer()
+
+    def _tick(self) -> None:
         view = self._view
         view.tick += 1
         if view.state == "listening" and self._level_source is not None:

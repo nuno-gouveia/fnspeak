@@ -37,6 +37,10 @@ MIN_HOLD_SECONDS = 0.3
 # Clips quieter than this RMS level are treated as silence.
 SILENCE_RMS = 0.004
 
+# Also write what you said to logs/dictation.log. Off by default, so the log can be shared to analyse a problem
+# without your dictations in it (they're always saved in history/).
+LOG_TEXT = False
+
 # Restore what was on the clipboard before the paste.
 RESTORE_CLIPBOARD = True
 

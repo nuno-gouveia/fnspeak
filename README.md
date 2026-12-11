@@ -66,7 +66,7 @@ Earlier versions ran from Terminal, so the permissions belonged to Terminal. To 
 - Open **fnspeak** from Spotlight, Launchpad or `~/Applications`. The log goes to `logs/dictation.log`.
 - **If it jams, open fnspeak again.** Opening it while it's running restarts the dictation, even when the menu bar icon doesn't respond. **Restart** in the menu does the same when the menu works.
 - Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ paste failed (the text is in history).
-- Menu: **Settings** (dictation key and cleanup mode), **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Restart**, **Quit**.
+- Menu: **Settings** (dictation key and cleanup mode), **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Open log**, **Restart**, **Quit**.
 - Taps shorter than 0.3s are ignored. The dictation key plus another key (Fn+F1, Fn+arrow, Right Command+C) cancels the recording, so your normal shortcuts keep working.
 
 ## Updating
@@ -110,7 +110,27 @@ Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Resta
 - `WORD_FIXES`: words it keeps getting wrong, for example `"git hub": "GitHub"`. Put your own product names and jargon here.
 - `ENGINE = "whisper"`: slower (2 to 4s) but accepts `VOCABULARY_PROMPT`, a list of words to spell correctly. Install it first with `uv sync --extra whisper`.
 - `HOTKEY` and `CLEANUP_MODE`: the dictation key and cleanup mode to start with. Once you pick them from the menu, your choices are saved to `settings.json` and override these. Delete `settings.json` to go back to the values in `config.py`. `CLEANUP_MODEL` picks the smart mode LLM.
+- `LOG_TEXT`: also write what you said to the log. Off by default, so you can share the log without your dictations in it.
 - `SOUNDS`, `RESTORE_CLIPBOARD`, `MIN_HOLD_SECONDS`, `SILENCE_RMS`.
+
+## When fnspeak crashes or jams
+
+Everything goes to `logs/dictation.log` (menu > **Open log**):
+
+- **Each start:** a header with the fnspeak version, macOS, chip, memory, package versions and settings.
+- **Each line:** a timestamp.
+- **Each clip:** its length, the app it went to, timings and memory use. Not what you said, unless you turn on `LOG_TEXT`.
+- **Errors:** with their full traceback. An error in a key press, a menu item or the island is logged and fnspeak keeps running.
+- **Native crashes** (segfault, abort): the stack of every thread, written just before fnspeak goes down. fnspeak.app then restarts it and logs the exit.
+- **Jams:** if fnspeak stops responding for 20 seconds, the log shows where it's stuck.
+
+To get a crash analysed, run this in the fnspeak folder:
+
+```bash
+./scripts/collect-logs.sh
+```
+
+It saves a zip to your Desktop with the log, any macOS crash reports for fnspeak from the last 14 days and your settings. It never includes `history/`. macOS crash reports contain file paths, which include your Mac username. The log is trimmed to its last 2 MB when it grows past 10 MB.
 
 ## Troubleshooting
 
