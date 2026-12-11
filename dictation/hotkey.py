@@ -10,6 +10,8 @@ macOS dependency, so it can be tested anywhere.
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from . import logs
+
 # Generic modifier flags (CGEventFlags), set while either side of that modifier is down.
 _SHIFT, _CONTROL, _OPTION, _COMMAND, _FN = 0x20000, 0x40000, 0x80000, 0x100000, 0x800000
 
@@ -141,5 +143,6 @@ class HotkeyWatcher:
         elif event_type == Quartz.kCGEventKeyDown:
             action = self.state.on_key()
         if action:
-            self._handlers[action]()
+            # An exception here would reach macOS's event tap and can take the app down: log it instead.
+            logs.guarded(f"dictation key {action}")(self._handlers[action])()
         return event
