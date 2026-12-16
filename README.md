@@ -117,6 +117,7 @@ Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Resta
 - **No 🎙 in the menu bar:** fnspeak is waiting for Input Monitoring, or something failed at startup. Check `logs/dictation.log`. Lines that start with `[fnspeak.app]` come from the app itself.
 - **Nothing happens when you press the dictation key:** fnspeak doesn't have Input Monitoring permission, or another app is using the same key. Check `logs/dictation.log`, then open fnspeak again to restart it.
 - **Text appears in history but not at the cursor:** fnspeak doesn't have Accessibility permission, or the app in front had no text field. Use **Copy last transcription**.
+- **"Mic froze" on the island:** the microphone hung while stopping, usually because the input device changed as you released the key (AirPods, a headset, Zoom). fnspeak transcribes what it heard before the hang, or tells you the recording was lost, and restarts itself. Dictate again once 🎙 is back.
 - **The emoji picker opens:** see step 3 of the setup.
 - **macOS asks for the permissions again after an update:** the app was rebuilt, and macOS ties permissions to the exact build. See setup step 6.
 - **Running without the app** (for development): `uv run python -m dictation.app` in Terminal, or double-click `start-dictation.command` to run it in the background. The permissions then belong to Terminal, not fnspeak. Quit fnspeak first, so the two don't compete for Fn.

@@ -34,6 +34,10 @@ HOTKEY = "fn"
 # Ignore dictation key taps shorter than this (seconds), so a quick press does nothing.
 MIN_HOLD_SECONDS = 0.3
 
+# If the microphone takes longer than this (seconds) to stop, CoreAudio has hung. fnspeak keeps what it heard,
+# tells you, and restarts itself.
+STOP_TIMEOUT_SECONDS = 2.0
+
 # Clips quieter than this RMS level are treated as silence.
 SILENCE_RMS = 0.004
 

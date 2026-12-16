@@ -86,28 +86,33 @@ class Island:
     def __init__(self, level_source=None) -> None:
         """`level_source` is a callable returning the current mic level 0..1, polled while listening."""
         self._level_source = level_source
-        self._panel = AppKit.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+        self._view = _IslandView.alloc().initWithFrame_(NSMakeRect(0, 0, WIDTH, HEIGHT))
+        self._panel = self._make_panel()
+        self._timer = None
+        self._hide_at_tick = None
+
+    def _make_panel(self):
+        panel = AppKit.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, WIDTH, HEIGHT),
             AppKit.NSWindowStyleMaskBorderless | AppKit.NSWindowStyleMaskNonactivatingPanel,
             AppKit.NSBackingStoreBuffered,
             False,
         )
-        self._panel.setLevel_(AppKit.NSStatusWindowLevel)
-        self._panel.setOpaque_(False)
-        self._panel.setBackgroundColor_(AppKit.NSColor.clearColor())
-        self._panel.setHasShadow_(True)
-        self._panel.setIgnoresMouseEvents_(True)
-        self._panel.setHidesOnDeactivate_(False)
-        self._panel.setCollectionBehavior_(
+        panel.setReleasedWhenClosed_(False)
+        panel.setLevel_(AppKit.NSStatusWindowLevel)
+        panel.setOpaque_(False)
+        panel.setBackgroundColor_(AppKit.NSColor.clearColor())
+        panel.setHasShadow_(True)
+        panel.setIgnoresMouseEvents_(True)
+        panel.setHidesOnDeactivate_(False)
+        panel.setCollectionBehavior_(
             AppKit.NSWindowCollectionBehaviorCanJoinAllSpaces
             | AppKit.NSWindowCollectionBehaviorFullScreenAuxiliary
             | AppKit.NSWindowCollectionBehaviorStationary
             | AppKit.NSWindowCollectionBehaviorIgnoresCycle
         )
-        self._view = _IslandView.alloc().initWithFrame_(NSMakeRect(0, 0, WIDTH, HEIGHT))
-        self._panel.setContentView_(self._view)
-        self._timer = None
-        self._hide_at_tick = None
+        panel.setContentView_(self._view)
+        return panel
 
     # ---- public API (main thread) ----
     def listening(self) -> None:
@@ -131,15 +136,25 @@ class Island:
     # ---- internals ----
     def _show(self, state: str, label: str, hide_after: float | None = None) -> None:
         self._view.state, self._view.label = state, label
-        width = _width_for(state, label)
-        self._panel.setContentSize_((width, HEIGHT))
-        self._view.setFrame_(NSMakeRect(0, 0, width, HEIGHT))
-        self._place()
-        self._panel.orderFrontRegardless()
+        self._order_front(_width_for(state, label))
+        if not self._panel.isOnActiveSpace():
+            # "Join all Spaces" only covers the desktops that existed when the window joined them. On a desktop made
+            # later, the island is shown on another desktop and you never see it. A new window joins them all.
+            print("Island was not on the current desktop; rebuilding it.")
+            self._panel.orderOut_(None)
+            self._panel.close()
+            self._panel = self._make_panel()
+            self._order_front(_width_for(state, label))
         self._hide_at_tick = None if hide_after is None else self._view.tick + int(hide_after / 0.05)
         self._view.setNeedsDisplay_(True)
         if self._timer is None:
             self._timer = NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.05, True, self._on_tick)
+
+    def _order_front(self, width: float) -> None:
+        self._panel.setContentSize_((width, HEIGHT))
+        self._view.setFrame_(NSMakeRect(0, 0, width, HEIGHT))
+        self._place()
+        self._panel.orderFrontRegardless()
 
     def _place(self) -> None:
         # The screen with the mouse is a good proxy for the one you are working on.
