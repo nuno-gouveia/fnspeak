@@ -2,6 +2,9 @@
 
 Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ last paste may have failed (text is in history).
 The floating island at the bottom of the screen shows the same states while you work.
+
+If the microphone hangs while stopping (a CoreAudio deadlock when the input device changes mid-recording), fnspeak
+transcribes what it already heard, or says the recording was lost, and restarts itself to get the microphone back.
 """
 
 import os
@@ -10,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import AppKit
 import rumps
@@ -19,12 +23,18 @@ from PyObjCTools import AppHelper
 from . import cleanup, config, history, paster, settings, transcriber
 from .hotkey import DEFAULT_KEY, KEYS, HotkeyWatcher
 from .overlay import Island
-from .recorder import Recorder
+from .recorder import MicFrozen, Recorder
 
 ICON_READY, ICON_REC, ICON_BUSY, ICON_LOADING = "🎙", "🔴", "⏳", "💤"
 
 # fnspeak.app runs this process and restarts it when it exits with this code (see macos/Launcher.swift).
 RESTART_EXIT_CODE = 75
+
+# A message for the next process to show once it is ready, written just before a restart. Lives in logs/ (git-ignored).
+NOTICE_FILE = Path(__file__).resolve().parent.parent / "logs" / "pending-notice.txt"
+
+# How long the "restarting" message stays on screen before the process restarts.
+RESTART_DELAY_SECONDS = 3.0
 
 
 def _sound(name: str) -> None:
@@ -106,7 +116,11 @@ class DictationApp(rumps.App):
             return
         self._recording = False
         held = time.monotonic() - self._pressed_at
-        audio = self._recorder.stop()
+        try:
+            audio = self._recorder.stop()
+        except MicFrozen as exc:
+            self._mic_frozen(exc.audio if held >= config.MIN_HOLD_SECONDS else None)
+            return
         if held < config.MIN_HOLD_SECONDS:
             self.title = ICON_READY
             self._island.hide()
@@ -122,9 +136,36 @@ class DictationApp(rumps.App):
     def _cancel_recording(self) -> None:
         if self._recording:
             self._recording = False
-            self._recorder.stop()
+            try:
+                self._recorder.stop()
+            except MicFrozen:
+                self._mic_frozen(None)
+                return
             self.title = ICON_READY
             self._island.hide()
+
+    def _mic_frozen(self, audio) -> None:
+        """The microphone hung while stopping. Keep what was heard if there is any, tell the user, then restart.
+
+        `audio` is None for a tap or a cancelled recording, where nothing was meant to be transcribed.
+        """
+        self._ready = False  # ignore the dictation key until the restart
+        print("Microphone stopped responding (CoreAudio hang, often a mic or headset change). Restarting.")
+        if audio is not None and len(audio) / config.SAMPLE_RATE >= config.MIN_HOLD_SECONDS:
+            # Transcribe and paste it as usual; the worker restarts after that.
+            self.title = ICON_BUSY
+            self._island.busy("Mic froze, saving what you said")
+            self._jobs.put(("clip", audio, paster.frontmost_app_name()))
+            self._jobs.put(("restart",))
+            return
+        if audio is not None:
+            print("The last recording was lost: no audio was captured before the hang.")
+            _write_notice("Last recording lost (mic froze)")
+            self._island.error("Mic froze, last recording lost")
+        else:
+            self._island.error("Mic froze, restarting")
+        self.title = "⚠️"
+        threading.Timer(RESTART_DELAY_SECONDS, self._ui, args=(self._restart,)).start()
 
     # ---- Background transcription ----
     def _ui(self, fn, *args) -> None:
@@ -143,6 +184,9 @@ class DictationApp(rumps.App):
         self._ready = True
         self._ui(setattr, self, "title", ICON_READY)
         print(f"Ready. Hold {KEYS[config.HOTKEY].label} to dictate.")
+        notice = _take_notice()
+        if notice:
+            self._ui(self._island.error, notice)
 
         while True:
             job = self._jobs.get()
@@ -152,6 +196,10 @@ class DictationApp(rumps.App):
             if job[0] == "load_smart":
                 self._load_smart()
                 continue
+            if job[0] == "restart":
+                time.sleep(RESTART_DELAY_SECONDS)  # leave the paste result on screen for a moment
+                self._ui(self._restart)
+                return
             _, audio, app_name = job
             self._process(audio, app_name)
 
@@ -248,10 +296,31 @@ class DictationApp(rumps.App):
     def restart(self, _sender) -> None:
         """Start a fresh process. If this one is too stuck to open the menu, open fnspeak again instead."""
         print("Restarting from the menu...")
+        self._restart()
+
+    def _restart(self) -> None:
         sys.stdout.flush()
         if os.environ.get("FNSPEAK_APP"):
             os._exit(RESTART_EXIT_CODE)  # fnspeak.app starts a new one, which keeps the app's permissions
         os.execv(sys.executable, [sys.executable, "-u", "-m", "dictation.app"])
+
+
+def _write_notice(text: str) -> None:
+    try:
+        NOTICE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        NOTICE_FILE.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(f"Could not save the notice for after the restart: {exc}")
+
+
+def _take_notice() -> str:
+    """Return the message left by the previous process, once."""
+    try:
+        text = NOTICE_FILE.read_text(encoding="utf-8").strip()
+        NOTICE_FILE.unlink()
+    except OSError:
+        return ""
+    return text
 
 
 def main() -> None:
