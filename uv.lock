@@ -366,7 +366,6 @@ name = "dictation"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "mlx-lm" },
     { name = "numpy" },
     { name = "parakeet-mlx" },
     { name = "pyobjc-framework-applicationservices" },
@@ -377,6 +376,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+smart = [
+    { name = "mlx-lm" },
+]
 whisper = [
     { name = "mlx-whisper" },
 ]
@@ -388,7 +390,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mlx-lm", specifier = ">=0.28" },
+    { name = "mlx-lm", marker = "extra == 'smart'", specifier = ">=0.28" },
     { name = "mlx-whisper", marker = "extra == 'whisper'", specifier = ">=0.4" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "parakeet-mlx", specifier = ">=0.8.0" },
@@ -398,7 +400,7 @@ requires-dist = [
     { name = "rumps", specifier = ">=0.4" },
     { name = "sounddevice", specifier = ">=0.5" },
 ]
-provides-extras = ["whisper"]
+provides-extras = ["smart", "whisper"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
