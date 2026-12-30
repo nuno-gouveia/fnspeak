@@ -45,13 +45,27 @@ You need Terminal only for these setup steps. After that, fnspeak is a normal Ma
    ```
 6. **Allow fnspeak** when macOS asks, or in System Settings > Privacy & Security:
    - **Input Monitoring** (to see the Fn key). fnspeak waits for this one and starts by itself once you allow it.
-   - **Accessibility** (to send Cmd+V)
+   - **System & App Protection Override** (to paste). Before macOS 27.3 this is **Device Control and Data Access** (macOS 27) or **Accessibility** (macOS 26 and earlier), and you only turn it on. See [Pasting on macOS 27.3 and later](#pasting-on-macos-273-and-later).
    - **Microphone**
    - **Files in your Documents folder** (or Desktop or Downloads), if the repo is in one of them. The app runs the code from the repo.
 
-   If fnspeak is already in a list but Fn does nothing, select it, remove it with **−**, and add it again with **+** from `~/Applications`.
+   If fnspeak is already in a list but Fn does nothing, select it, remove it with **−**, and add it again with **+** from `~/Applications`. That's the Applications folder inside your home folder, not the main one: in the file window, press **⌘⇧G** and enter `~/Applications/fnspeak.app`.
+
+   fnspeak has no window, and no menu bar icon until it can start. If you open it and nothing happens, it's waiting for Input Monitoring.
 7. Wait for 💤 to turn into 🎙 in the menu bar (a few seconds, longer on the first run while the model downloads), then hold Fn and talk.
 8. **Start it at login** (optional): System Settings > General > Login Items > **+** > pick `fnspeak` in `~/Applications`.
+
+## Pasting on macOS 27.3 and later
+
+When you add fnspeak to System Settings > Privacy & Security > **System & App Protection Override**, macOS asks how much it can control. You don't need to give it your whole Mac:
+
+1. Click **Choose Apps**, not "Override System Protections".
+2. Add each app you dictate into.
+3. Set each one to **At Any Time**. New apps start as **Ask First**, which makes macOS ask again every day.
+
+With **Choose Apps**, macOS doesn't let fnspeak press Cmd+V, so it uses the Paste command in the app's own menu instead. In an app you didn't choose, or one without a Paste command, the island says **Press ⌘V to paste** and the text stays on your clipboard.
+
+To add an app later, click **ⓘ** next to fnspeak in the same list.
 
 ## Upgrading from the Terminal version
 
@@ -59,13 +73,13 @@ Earlier versions ran from Terminal, so the permissions belonged to Terminal. To 
 
 1. Remove `start-dictation.command` from System Settings > General > Login Items, if you added it there.
 2. Run `git pull`, then follow setup steps 5 to 8. The build stops the copy that runs from Terminal, so the two don't compete for Fn.
-3. Remove Terminal from Input Monitoring, Accessibility and Microphone, unless something else you use needs it there.
+3. Remove Terminal from Input Monitoring, Microphone and System & App Protection Override (Accessibility on older macOS), unless something else you use needs it there.
 
 ## Daily use
 
 - Open **fnspeak** from Spotlight, Launchpad or `~/Applications`. The log goes to `logs/dictation.log`.
 - **If it jams, open fnspeak again.** Opening it while it's running restarts the dictation, even when the menu bar icon doesn't respond. **Restart** in the menu does the same when the menu works.
-- Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ paste failed (the text is in history).
+- Menu bar icon: 🎙 ready · 🔴 listening · ⏳ transcribing · ⚠️ not pasted (the text is on your clipboard and in history).
 - Menu: **Settings** (dictation key and cleanup mode), **Copy last transcription**, **Copy last raw transcription**, **Open today's history**, **Restart**, **Quit**.
 - Taps shorter than 0.3s are ignored. The dictation key plus another key (Fn+F1, Fn+arrow, Right Command+C) cancels the recording, so your normal shortcuts keep working.
 
@@ -116,7 +130,9 @@ Edit `dictation/config.py`, then restart the app (open fnspeak again, or **Resta
 
 - **No 🎙 in the menu bar:** fnspeak is waiting for Input Monitoring, or something failed at startup. Check `logs/dictation.log`. Lines that start with `[fnspeak.app]` come from the app itself.
 - **Nothing happens when you press the dictation key:** fnspeak doesn't have Input Monitoring permission, or another app is using the same key. Check `logs/dictation.log`, then open fnspeak again to restart it.
-- **Text appears in history but not at the cursor:** fnspeak doesn't have Accessibility permission, or the app in front had no text field. Use **Copy last transcription**.
+- **Text appears in history but not at the cursor:** fnspeak doesn't have permission to paste into that app, or the app in front had no text field. Use **Copy last transcription**, and see [Pasting on macOS 27.3 and later](#pasting-on-macos-273-and-later).
+- **"Press ⌘V to paste" on the island:** macOS didn't let fnspeak paste into that app. Press ⌘V, then add the app to fnspeak's list as above. `logs/dictation.log` says which app it was.
+- **macOS asks to "temporarily control" an app:** the app is set to **Ask First**. Change it to **At Any Time**.
 - **"Mic froze" on the island:** the microphone hung while stopping, usually because the input device changed as you released the key (AirPods, a headset, Zoom). fnspeak transcribes what it heard before the hang, or tells you the recording was lost, and restarts itself. Dictate again once 🎙 is back.
 - **The emoji picker opens:** see step 3 of the setup.
 - **macOS asks for the permissions again after an update:** the app was rebuilt, and macOS ties permissions to the exact build. See setup step 6.

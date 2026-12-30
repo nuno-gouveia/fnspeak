@@ -252,8 +252,10 @@ class DictationApp(rumps.App):
         self._last_text, self._last_raw = text, raw
         print(f"[{app_name}] ({transcribe_s:.1f}s + cleanup {how} {cleanup_s:.1f}s) {text}")
         try:
-            paster.paste(text + " ")
-            self._finish(ICON_READY, self._island.done)
+            if paster.paste(text + " "):
+                self._finish(ICON_READY, self._island.done)
+            else:
+                self._finish("⚠️", self._island.error, "Press ⌘V to paste")
         except Exception as exc:  # noqa: BLE001 - one bad clip must not kill the worker loop
             print(f"Paste failed, text is in history: {exc}")
             self._finish("⚠️", self._island.error, "Paste failed, text in history")
@@ -329,7 +331,8 @@ def main() -> None:
     if not AXIsProcessTrusted():
         print(
             "WARNING: no Accessibility permission, so auto-paste will not work (text still goes to history).\n"
-            "Grant it to fnspeak in System Settings > Privacy & Security > Accessibility."
+            "Grant it to fnspeak in System Settings > Privacy & Security > System & App Protection Override\n"
+            "(Accessibility on older macOS)."
         )
     settings.load()
     if config.HOTKEY not in KEYS:
